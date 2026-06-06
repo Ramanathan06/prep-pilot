@@ -17,6 +17,7 @@ import argparse
 import time
 from pathlib import Path
 
+from app.runner import ask, review_line
 from app.schemas import Attempt
 from app.selector import pick_questions, update_mastery
 from app.store import Bank, append_attempts, load_mastery, save_mastery
@@ -36,32 +37,9 @@ def run_mock(n: int, sections: list[str] | None, day: int) -> None:
     attempts: list[Attempt] = []
     start_all = time.time()
     for i, q in enumerate(questions, 1):
-        print(f"Q{i}  [{q.section}/{q.topic}]   (target {q.time_budget_sec}s)")
-        print(q.stem)
-        for j, opt in enumerate(q.options):
-            print(f"  {j + 1}. {opt}")
-        t0 = time.time()
-        ans = input("Your answer: ").strip()
-        secs = time.time() - t0
-
-        if q.options:  # MCQ: accept 1-based number, compare to 0-based answer index
-            chosen = str(int(ans) - 1) if ans.isdigit() else ans
-            correct = chosen == q.answer
-        else:  # free answer
-            chosen = ans
-            correct = ans.strip().lower() == q.answer.strip().lower()
-
-        a = Attempt(
-            question_id=q.id,
-            section=q.section,
-            topic=q.topic,
-            chosen=chosen,
-            correct=correct,
-            seconds=secs,
-        )
+        a = ask(q, i)
         attempts.append(a)
         update_mastery(mastery, a, day)
-        print()
 
     elapsed = time.time() - start_all
     n_correct = sum(a.correct for a in attempts)
@@ -69,11 +47,7 @@ def run_mock(n: int, sections: list[str] | None, day: int) -> None:
     print(f"Score: {n_correct}/{len(attempts)}    Total time: {elapsed:.0f}s")
     print("=" * 56)
     for a, q in zip(attempts, questions):
-        mark = "OK " if a.correct else "X  "
-        ans_txt = q.options[int(q.answer)] if q.options else q.answer
-        print(f"{mark}[{q.topic}] answer: {ans_txt}   ({a.seconds:.0f}s)")
-        if q.shortcut:
-            print(f"     shortcut: {q.shortcut}")
+        print(review_line(q, a))
 
     save_mastery(DATA / "mastery.json", mastery)
     append_attempts(DATA / "attempts.json", attempts)

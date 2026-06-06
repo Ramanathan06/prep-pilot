@@ -40,6 +40,7 @@ python3 -m pip install -r requirements.txt   # only pydantic is needed for the o
 python3 cli.py                # 5 adaptive questions, timed + scored
 python3 cli.py -n 10          # 10 questions
 python3 cli.py -s quant cs    # only Quant + CS fundamentals
+python3 scripts/diagnostic.py # one timed question per section + a weak-spot readout
 ```
 
 It times each answer, scores you, shows the **fastest shortcut** for every question,
@@ -66,7 +67,9 @@ python3 scripts/build_bank.py # generate -> verify -> grow the question bank
 | `app/generate.py` | `messages.parse(output_format=...)` -> a validated `GeneratedQuestion` |
 | `app/verify.py` | Independently re-solves the question; only `agrees=True` ones are kept (LLM-as-judge) |
 | `app/coach.py` | Reads recent attempts -> structured `CoachPlan` (weak topics, cause, tomorrow's plan) |
+| `app/runner.py` | Shared question display / grading / review used by the CLI and diagnostic |
 | `cli.py` | The timed mock runner — fully offline |
+| `scripts/diagnostic.py` | Day-1 diagnostic: one timed question per section + weak-spot readout |
 | `scripts/build_bank.py` | The generate -> verify -> store content pipeline |
 
 **Stack:** Python + Pydantic + the Anthropic SDK (`claude-opus-4-8` by default;
